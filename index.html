@@ -557,17 +557,19 @@ const SERVICES_ALL=[
 ];
 const SERVICES=SERVICES_ALL.filter(s=>s.on!==false).map(s=>({...s,items:s.items.filter(it=>it.on!==false)}));
 function waUrl(t){return "https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(t);}
+// طابع مصدر ثابت يتعرف عليه الرد الآلي في الواتساب — لا يحذف ولا يترجم
+const WEBFORM_TAG="#WEBFORM_V1";
+function webformMsg(formType,fields){
+ let lines=[WEBFORM_TAG,"FORM:"+formType];
+ for(const k in fields){lines.push(k+":"+String(fields[k]).replace(/\n/g," / "));}
+ return lines.join("\n");
+}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.classList.remove('show'),2600);}
 document.getElementById('wa-float').href=waUrl("السلام عليكم، حاب أستفسر عن خدمات كراج البحر 🌊");
 function v(id){return document.getElementById(id).value.trim();}
 function askCar(ch){const make=v('ak-make'),model=v('ak-model'),year=v('ak-year'),type=v('ak-type'),note=v('ak-note');
  if(!make&&!model){toast("اكتب نوع أو موديل سيارتك أول");return;}
- const msg=`كراج البحر — سؤال عن سيارة
-النوع: ${make||"—"}
-الموديل: ${model||"—"}
-السنة: ${year||"—"}
-نوع الطلب: ${type}
-التفاصيل: ${note||"—"}`;
+ const msg=webformMsg('ask_car',{CAR_MAKE:make||"-",CAR_MODEL:model||"-",YEAR:year||"-",TYPE:type,NOTE:note||"-"});
  if(ch==='mail')window.open(mailtoUrl('سؤال عن سيارة — كراج البحر',msg),"_blank");
  else window.open(waUrl('🌊 '+msg),"_blank");}
 const REVIEWS=[
@@ -586,33 +588,19 @@ renderReviews();
 function toggleRevForm(){const f=document.getElementById('revForm');f.style.display=(f.style.display==='block')?'none':'block';}
 function submitReview(ch){const nm=v('rv-name'),st=document.getElementById('rv-stars').value,tx=v('rv-text');
  if(!tx){toast("اكتب تعليقك أول");return;}
- const msg=`تقييم جديد — كراج البحر
-الاسم: ${nm||"—"}
-التقييم: ${st}
-التعليق: ${tx}`;
+ const msg=webformMsg('review',{NAME:nm||"-",RATING:st,COMMENT:tx});
  if(ch==='mail')window.open(mailtoUrl('تقييم جديد — كراج البحر',msg),"_blank");
- else window.open(waUrl('⭐ '+msg),"_blank");}
+ else window.open(waUrl(msg),"_blank");}
 function submitCompany(ch){const org=v('co-org'),per=v('co-person'),ph=v('co-phone'),em=v('co-email'),ty=v('co-type'),ds=v('co-details');
  if(!org||!ph){toast("عبّي اسم الجهة ورقم الجوال");return;}
- const msg=`طلب تعاون — شركات / عملاء الآجل
-الجهة: ${org}
-شخص التواصل: ${per||"—"}
-الجوال: ${ph}
-الإيميل: ${em||"—"}
-نوع التعاون: ${ty}
-التفاصيل: ${ds||"—"}`;
+ const msg=webformMsg('company',{ORG:org,PERSON:per||"-",PHONE:ph,EMAIL:em||"-",COOP_TYPE:ty,DETAILS:ds||"-"});
  if(ch==='mail')window.open(mailtoUrl('طلب تعاون — كراج البحر',msg),"_blank");
- else window.open(waUrl('🏢 '+msg),"_blank");}
+ else window.open(waUrl(msg),"_blank");}
 function submitJoin(ch){const nm=v('jn-name'),ph=v('jn-phone'),fl=v('jn-field'),lk=v('jn-link'),ab=v('jn-about');
  if(!nm||!ph){toast(LANG==='en'?'Enter your name and mobile':'عبّي الاسم ورقم الجوال');return;}
- const msg=`طلب انضمام — كراج البحر
-الاسم: ${nm}
-الجوال: ${ph}
-المجال: ${fl}
-رابط الأعمال: ${lk||"—"}
-نبذة: ${ab||"—"}`;
+ const msg=webformMsg('join',{NAME:nm,PHONE:ph,FIELD:fl,LINK:lk||"-",ABOUT:ab||"-"});
  if(ch==='mail')window.open(mailtoUrl('طلب انضمام — كراج البحر',msg),"_blank");
- else window.open(waUrl('🤝 '+msg),"_blank");}
+ else window.open(waUrl(msg),"_blank");}
 let currentCat=SERVICES[0].id;
 const catsEl=document.getElementById('cats');
 function renderCats(){catsEl.innerHTML='';SERVICES.forEach((s)=>{const b=document.createElement('button');b.className='cat'+(s.id===currentCat?' active':'');b.dataset.id=s.id;
@@ -623,22 +611,15 @@ function selectCat(id){currentCat=id;document.querySelectorAll('.cat').forEach(c
  <div class="svc-list">${s.items.map((it,idx)=>`<div class="svc-item"><span class="num">${idx+1}</span>
  <div class="t"><b>${TR(it.t)}</b><span>${TR(it.d)}</span></div>
  <span class="go" onclick="requestSvc('${s.name}','${it.t.replace(/'/g,'')}')">${LANG==='en'?'Order ›':'اطلب ›'}</span></div>`).join('')}</div></div>`;}
-function requestSvc(cat,item){window.open(waUrl(`🌊 *كراج البحر — طلب خدمة*
-🧰 القسم: ${cat}
-🔧 الخدمة: ${item}
-حاب أستفسر / أحجز لهالخدمة.`),"_blank");}
+function requestSvc(cat,item){const msg=webformMsg('service_request',{CATEGORY:cat,SERVICE:item});
+ window.open(waUrl(msg),"_blank");}
 renderCats();selectCat(currentCat);
 function bookNow(){const name=v('bk-name'),phone=v('bk-phone'),car=v('bk-car'),svc=v('bk-svc'),date=v('bk-date'),time=v('bk-time'),note=v('bk-note');
  if(!name||!phone){toast("عبّي الاسم ورقم الجوال");return;}
- window.open(waUrl(`🌊 *كراج البحر — طلب حجز موعد*
-👤 الاسم: ${name}
-📱 الجوال: ${phone}
-🚗 السيارة: ${car||"—"}
-🧰 الخدمة: ${svc}
-📅 اليوم: ${date||"—"}
-🕐 الوقت: ${time}
-📝 ملاحظات: ${note||"—"}`),"_blank");
- toast("تم تجهيز طلب الحجز ✅ كمّل الإرسال في الواتساب");}
+ const isInspFail=svc.indexOf('رسوب')>-1||svc.indexOf('الفحص الدوري')>-1;
+ const msg=webformMsg('booking',{NAME:name,PHONE:phone,CAR:car||"-",SERVICE:svc,DATE:date||"-",TIME:time,NOTE:note||"-",INSPECTION_FAIL:isInspFail?"YES":"NO"});
+ window.open(waUrl(msg),"_blank");
+ toast(LANG==='en'?"Booking ready ✅ finish sending on WhatsApp":"تم تجهيز طلب الحجز ✅ كمّل الإرسال في الواتساب");}
 const burger=document.getElementById('burger'),menu=document.getElementById('menu');
 burger.onclick=()=>menu.classList.toggle('open');
 menu.querySelectorAll('a').forEach(a=>a.onclick=()=>menu.classList.remove('open'));
